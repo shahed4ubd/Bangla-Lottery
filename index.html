@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>স্পিড লটারি</title>
+    <style>
+        :root { --primary: #e91e63; --secondary: #9c27b0; --dark: #1f1f2e; --light: #ffffff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+        body { background: #12121c; color: var(--light); padding: 15px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .container { max-width: 600px; width: 100%; background: #2a2a40; padding: 20px; border-radius: 12px; text-align: center; border: 1px solid #3d3d5c; }
+        h1 { color: #ffeb3b; margin-bottom: 10px; font-size: 24px; }
+        .notice { background: rgba(255, 235, 59, 0.1); border-left: 4px solid #ffeb3b; padding: 10px; margin-bottom: 15px; font-size: 14px; border-radius: 4px; text-align: left; }
+        .prizes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; }
+        .prize-box { background: linear-gradient(45deg, var(--primary), var(--secondary)); padding: 12px; border-radius: 8px; width: calc(50% - 5px); font-weight: bold; }
+        .prize-box span { display: block; font-size: 20px; color: #ffeb3b; }
+        .slot-status { font-size: 18px; margin: 15px 0; font-weight: bold; color: #00e676; }
+        .payment-info { background: #1f1f2e; padding: 12px; border-radius: 8px; text-align: left; margin-bottom: 15px; border: 1px dashed #555; }
+        .form-group { margin-bottom: 12px; text-align: left; }
+        label { display: block; margin-bottom: 5px; font-size: 13px; }
+        input, select { width: 100%; padding: 10px; border-radius: 6px; border: none; background: #3d3d5c; color: #fff; font-size: 15px; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 8px; }
+        .btn-submit { background: #00e676; color: #000; }
+        .btn-transparency { background: #00b0ff; color: #fff; }
+        .winner-section { background: #4a148c; padding: 15px; border-radius: 8px; margin-top: 15px; border: 2px solid #ffeb3b; display: none; }
+        .admin-box { background: #1a1a26; padding: 15px; border-radius: 8px; border: 2px dashed #ff9100; margin-top: 15px; display: none; text-align: left; overflow-x: auto; }
+        .admin-settings-section { background: #222235; padding: 12px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #3d3d5c; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 12px; color: #fff; }
+        th, td { border: 1px solid #3d3d5c; padding: 8px; text-align: left; }
+        th { background-color: #31314d; color: #ff9100; }
+        .small-btn { width: auto; padding: 5px 10px; font-size: 12px; margin-left: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎯 স্পিড লটারি (<span id="display-target"></span> স্লট)</h1>
+    
+    <div class="notice">
+        📢 <strong>নিয়ম:</strong> টাকা পাঠিয়ে আপনার সঠিক নাম্বার ও পেমেন্টের পরিমাণ দিন। 
+        <br>⚡ <strong style="color:#00e676;"><span id="display-target-notice"></span> জন পূর্ণ হলেই স্বয়ংক্রিয়ভাবে (Auto) ড্র হয়ে যাবে!</strong>
+    </div>
+
+    <div class="prizes" id="prize-container" aria-live="polite"></div>
+
+    <div class="slot-status">
+        বুকড স্লট: <span id="booked-count">0</span> / <span id="target-count">0</span>
+    </div>
+
+    <div class="payment-info">
+        <h3>💰 সেন্ড মানি করুন (Personal):</h3>
+        <p>📱 বিকাশ / নগদ / রকেট: <strong>017XXXXXXXX</strong></p>
+    </div>
+
+    <div id="booking-form">
+        <div class="form-group">
+            <label>যে নাম্বার থেকে টাকা পাঠিয়েছেন (১১ ডিজিট):</label>
+            <input type="tel" id="user-phone" placeholder="01712345678" maxlength="11" pattern="[0-9]{11}" aria-label="phone">
+        </div>
+        <div class="form-group">
+            <label>পেমেন্ট মেথড:</label>
+            <select id="payment-method" aria-label="payment method">
+                <option value="Bkash">বিকাশ</option>
+                <option value="Nagad">নগদ</option>
+                <option value="Rocket">রকেট</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>টাকার পরিমাণ (টাকা):</label>
+            <input type="number" id="user-amount" value="50" min="1" aria-label="amount">
+        </div>
+        <button class="btn-submit" id="book-button">স্লট বুক করুন</button>
+    </div>
+
+    <div class="winner-section" id="winner-zone">
+        <h2 style="color: #ffeb3b; margin-bottom: 10px;">🎉 লটারির ফলাফল 🎉</h2>
+        <div id="winner-list" aria-live="polite"></div>
+    </div>
+
+    <button class="btn-transparency" style="margin-top:10px;" id="transparency-btn">🛡️ স্বচ্ছতা বাটন</button>
+    
+    <div style="margin-top: 15px; text-align: left;">
+        <h3>👥 বর্তমান স্লট বুকিং লিস্ট (পাবলিক):</h3>
+        <ul id="public-list" style="list-style: none; margin-top: 8px;"></ul>
+    </div>
+
+    <button style="background:transparent; color:#555; font-size:11px; margin-top:25px; width:auto; padding:5px;" id="admin-entry">অ্যাডমিন প্রবেশ</button>
+
+    <div class="admin-box" id="admin-panel" role="region" aria-label="admin panel">
+        <h2 style="color: #ff9100; margin-bottom: 10px;">👨‍✈️ অ্যাডমিন প্যানেল</h2>
+        
+        <div class="admin-settings-section">
+            <h3 style="color: #00b0ff; margin-bottom: 5px;">⚙️ লটারি সেটিংস</h3>
+            <div class="form-group">
+                <label>টার্গেট স্লট সংখ্যা:</label>
+                <input type="number" id="admin-target-slots" value="10" min="1">
+            </div>
+            
+            <label style="margin-top: 10px; display:block;">🎁 পুরস্কার তালিকা:</label>
+            <div id="admin-prize-list"></div>
+            
+            <button class="small-btn" id="add-prize-btn" style="background: #4a148c; color: #fff;">+ নতুন পুরস্কার</button>
+            <button style="background: #00e676; color: #000; margin-top: 10px;" id="save-settings-btn">💾 সেটিংস সেভ করুন</button>
+        </div>
+
+        <h3>👥 ইউজারের ডেটাবেস</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>নং</th>
+                    <th>ফুল নাম্বার</th>
+                    <th>মেথড</th>
+                    <th>পরিমাণ</th>
+                    <th>সময়</th>
+                </tr>
+            </thead>
+            <tbody id="admin-table-body"></tbody>
+        </table>
+
+        <div style="margin-top: 15px;">
+            <button style="background: #ff9100; color: #fff;" id="manual-draw-btn">🎲 ইমার্জেন্সি ম্যানুয়াল ড্র</button>
+            <button style="background: #d32f2f; color:#fff;" id="reset-lottery-btn">🔄 লটারি রিসেট করুন</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Basic defaults - these persist to localStorage (client-only). For production, move state & auth to server.
+    var defaultSettings = {
+        targetSlots: 10,
+        prizes: [
+            { title: "1st", amount: "300" },
+            { title: "2nd", amount: "100" }
+        ]
+    };
+
+    var settings = JSON.parse(localStorage.getItem('l_set_v3')) || defaultSettings;
+    var participants = JSON.parse(localStorage.getItem('l_users_v3')) || [];
+    var winners = JSON.parse(localStorage.getItem('l_win_v3')) || null;
+
+    function getMethodName(m) {
+        if(m === "Bkash") return "বিকাশ";
+        if(m === "Nagad") return "নগদ";
+        if(m === "Rocket") return "রকেট";
+        return m;
+    }
+
+    // Secure Fisher-Yates shuffle using crypto.getRandomValues()
+    function cryptoRandomInt(max) {
+        const array = new Uint32Array(1);
+        window.crypto.getRandomValues(array);
+        return array[0] % max;
+    }
+
+    function secureShuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = cryptoRandomInt(i + 1);
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    // Safe DOM rendering helpers (always set textContent for user data)
+    function createPrizeBox(p) {
+        const div = document.createElement('div');
+        div.className = 'prize-box';
+        div.textContent = p.title + ' ';
+        const span = document.createElement('span');
+        span.textContent = p.amount + ' ৳';
+        div.appendChild(span);
+        return div;
+    }
+
+    function renderPublicList() {
+        const listContainer = document.getElementById('public-list');
+        listContainer.innerHTML = '';
+        if (participants.length === 0) {
+            const li = document.createElement('li');
+            li.style.color = '#aaa';
+            li.textContent = 'এখনো কোনো স্লট বুক হয়নি।';
+            listContainer.appendChild(li);
+            return;
+        }
+        participants.forEach(function(p, index){
+            const li = document.createElement('li');
+            li.style.background = '#1f1f2e';
+            li.style.padding = '8px';
+            li.style.marginBottom = '5px';
+            li.style.borderRadius = '5px';
+            const masked = (typeof p.phone === 'string' && p.phone.length >= 7) ? p.phone.substring(0, 3) + "****" + p.phone.substring(p.phone.length - 4) : p.phone;
+            li.textContent = (index+1) + '. 📱 ' + masked + ' (' + getMethodName(p.method) + ') - 💵 ' + p.amount + '৳';
+            listContainer.appendChild(li);
+        });
+    }
+
+    function renderAdminTable() {
+        const tableBody = document.getElementById('admin-table-body');
+        tableBody.innerHTML = '';
+        if (participants.length === 0) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.setAttribute('colspan', '5');
+            td.style.textAlign = 'center';
+            td.style.color = '#aaa';
+            td.textContent = 'কোনো ডেটা নেই';
+            tr.appendChild(td);
+            tableBody.appendChild(tr);
+            return;
+        }
+        participants.forEach(function(p, index){
+            const tr = document.createElement('tr');
+            const tdIndex = document.createElement('td'); tdIndex.textContent = (index+1);
+            const tdPhone = document.createElement('td'); tdPhone.style.color = '#00e676'; tdPhone.style.fontWeight = 'bold'; tdPhone.textContent = p.phone;
+            const tdMethod = document.createElement('td'); tdMethod.textContent = getMethodName(p.method);
+            const tdAmount = document.createElement('td'); tdAmount.style.color = '#ffeb3b'; tdAmount.style.fontWeight = 'bold'; tdAmount.textContent = p.amount + ' ৳';
+            const tdTime = document.createElement('td'); tdTime.style.fontSize = '11px'; tdTime.style.color = '#aaa'; tdTime.textContent = p.time;
+            tr.appendChild(tdIndex);
+            tr.appendChild(tdPhone);
+            tr.appendChild(tdMethod);
+            tr.appendChild(tdAmount);
+            tr.appendChild(tdTime);
+            tableBody.appendChild(tr);
+        });
+    }
+
+    function renderPrizeContainer() {
+        const prizeContainer = document.getElementById('prize-container');
+        prizeContainer.innerHTML = '';
+        settings.prizes.forEach(function(p){
+            prizeContainer.appendChild(createPrizeBox(p));
+        });
+    }
+
+    function renderAdminSettings() {
+        // Render target slots value and prize input controls safely (no innerHTML)
+        document.getElementById('admin-target-slots').value = settings.targetSlots;
+        const container = document.getElementById('admin-prize-list');
+        container.innerHTML = '';
+        settings.prizes.forEach(function(p, index){
+            const wrap = document.createElement('div');
+            wrap.style.display = 'flex';
+            wrap.style.gap = '5px';
+            wrap.style.marginBottom = '5px';
+
+            const titleInput = document.createElement('input');
+            titleInput.type = 'text';
+            titleInput.id = 'prize-title-' + index;
+            titleInput.value = p.title;
+            titleInput.style.flex = '1';
+
+            const amountInput = document.createElement('input');
+            amountInput.type = 'number';
+            amountInput.id = 'prize-amount-' + index;
+            amountInput.value = p.amount;
+            amountInput.style.width = '100px';
+
+            const removeBtn = document.createElement('button');
+            removeBtn.style.width = 'auto';
+            removeBtn.style.background = '#d32f2f';
+            removeBtn.style.margin = '0';
+            removeBtn.style.padding = '0 10px';
+            removeBtn.style.color = '#fff';
+            removeBtn.style.fontSize = '12px';
+            removeBtn.textContent = 'X';
+            removeBtn.type = 'button';
+            removeBtn.addEventListener('click', function(){
+                removePrizeInput(index);
+            });
+
+            wrap.appendChild(titleInput);
+            wrap.appendChild(amountInput);
+            wrap.appendChild(removeBtn);
+            container.appendChild(wrap);
+        });
+    }
+
+    function syncPrizeInputs() {
+        var tempPrizes = [];
+        for(var i=0; i<settings.prizes.length; i++) {
+            var tEl = document.getElementById('prize-title-' + i);
+            var aEl = document.getElementById('prize-amount-' + i);
+            var t = tEl ? String(tEl.value).trim() : ("Prize " + (i+1));
+            var a = aEl ? String(aEl.value).trim() : "0";
+            tempPrizes.push({ title: t || ("Prize " + (i+1)), amount: a || "0" });
+        }
+        settings.prizes = tempPrizes;
+    }
+
+    function updateUI() {
+        document.getElementById('display-target').innerText = settings.targetSlots;
+        document.getElementById('display-target-notice').innerText = settings.targetSlots;
+        document.getElementById('target-count').innerText = settings.targetSlots;
+        document.getElementById('booked-count').innerText = participants.length;
+
+        renderPrizeContainer();
+        renderPublicList();
+        renderAdminTable();
+        if(document.getElementById('admin-panel').style.display === 'block') {
+            renderAdminSettings();
+        }
+        if(winners) { showWinners(); }
+    }
+
+    // Validation helpers
+    function isValidPhone(phone) {
+        return typeof phone === 'string' && /^\d{11}$/.test(phone);
+    }
+    function sanitizeString(s) {
+        return String(s || '');
+    }
+
+    // Booking flow - validates strictly and uses safe data storage
+    function submitParticipant() {
+        if(participants.length >= settings.targetSlots) { alert("Slot full!"); return; }
+        var phone = sanitizeString(document.getElementById('user-phone').value).trim();
+        var method = document.getElementById('payment-method').value;
+        var amountRaw = document.getElementById('user-amount').value;
+        var amount = Number(amountRaw);
+
+        if (!phone || !amountRaw) { alert("Fill all inputs!"); return; }
+        if (!isValidPhone(phone)) { alert("Number must be exactly 11 digits!"); return; }
+        if (!Number.isFinite(amount) || amount <= 0) { alert("Enter a valid amount!"); return; }
+
+        var now = new Date();
+        var timeString = now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0');
+
+        participants.push({ phone: phone, method: method, amount: String(amount), time: timeString });
+        localStorage.setItem('l_users_v3', JSON.stringify(participants));
+        document.getElementById('user-phone').value = '';
+        updateUI();
+
+        setTimeout(function(){
+            if (participants.length >= settings.targetSlots && !winners) {
+                alert("Target reached! Automatic draw starts...");
+                executeDraw();
+            } else if (!winners) {
+                alert("Success!");
+            }
+        }, 100);
+    }
+
+    // Draw logic uses secureShuffle for unbiased randomness
+    function executeDraw() {
+        if(participants.length < settings.prizes.length) { alert("Not enough members!"); return; }
+        var shuffled = secureShuffle(participants);
+        winners = [];
+        for(var i=0; i<settings.prizes.length; i++) {
+            winners.push({ prize: settings.prizes[i], winnerInfo: shuffled[i] });
+        }
+        localStorage.setItem('l_win_v3', JSON.stringify(winners));
+        showWinners();
+    }
+
+    function forceManualDraw() { if(winners) { alert("Already done!"); return; } executeDraw(); }
+
+    function showWinners() {
+        var winnerZone = document.getElementById('winner-list');
+        winnerZone.innerHTML = '';
+        winners.forEach(function(w){
+            var p = w.winnerInfo;
+            var masked = (typeof p.phone === 'string' && p.phone.length >= 7) ? p.phone.substring(0, 3) + "****" + p.phone.substring(p.phone.length - 4) : p.phone;
+            var div = document.createElement('div');
+            div.style.cssText = 'font-size:16px;margin-bottom:5px;background:rgba(0,0,0,0.2);padding:8px;border-radius:6px;';
+            div.textContent = '🏆 ' + w.prize.title + ' (' + w.prize.amount + ' ৳): 📱 ' + masked;
+            winnerZone.appendChild(div);
+        });
+        document.getElementById('winner-zone').style.display = 'block';
+    }
+
+    function checkAdminPass() {
+        var password = prompt("Password:");
+        if (!password) return;
+        var cleanedInput = password.replace(/[\s\u200B-\u200D\uFEFF]/g, '');
+        // NOTE: Client-side password checking is NOT secure. Move auth to server for production.
+        if(cleanedInput === "12345") {
+            document.getElementById('admin-panel').style.display = "block";
+            renderAdminSettings();
+            alert("Admin Mode ON");
+        } else {
+            alert("Wrong password!");
+        }
+    }
+
+    function addPrizeInput() { syncPrizeInputs(); settings.prizes.push({title: 'New Prize', amount: '100'}); renderAdminSettings(); }
+    function removePrizeInput(index) { syncPrizeInputs(); settings.prizes.splice(index, 1); renderAdminSettings(); }
+
+    function saveSettings() {
+        syncPrizeInputs();
+        var target = parseInt(document.getElementById('admin-target-slots').value, 10);
+        if(Number.isNaN(target) || target < settings.prizes.length) { alert("Target error! Ensure target >= prizes count."); return; }
+        settings.targetSlots = target;
+        localStorage.setItem('l_set_v3', JSON.stringify(settings));
+        alert("Saved!");
+        updateUI();
+    }
+
+    function resetLottery() {
+        if(confirm("Reset round?")) {
+            localStorage.removeItem('l_users_v3'); localStorage.removeItem('l_win_v3');
+            participants = []; winners = null;
+            document.getElementById('winner-zone').style.display = 'none';
+            updateUI();
+        }
+    }
+    
+    function showInfoAlert() {
+        alert("১. নিচে সবার বুকিং লিস্ট লাইভ দেখা যাচ্ছে।\n২. ড্র সম্পূর্ণ অটোমেটিক অ্যালগরিদমের মাধ্যমে র্যান্ডমলি হয়।");
+    }
+
+    // Wire up event listeners (keeps HTML tidy)
+    document.getElementById('book-button').addEventListener('click', submitParticipant);
+    document.getElementById('transparency-btn').addEventListener('click', showInfoAlert);
+    document.getElementById('admin-entry').addEventListener('click', checkAdminPass);
+    document.getElementById('add-prize-btn').addEventListener('click', addPrizeInput);
+    document.getElementById('save-settings-btn').addEventListener('click', saveSettings);
+    document.getElementById('manual-draw-btn').addEventListener('click', forceManualDraw);
+    document.getElementById('reset-lottery-btn').addEventListener('click', resetLottery);
+
+    // Initial render
+    updateUI();
+</script>
+</body>
+</html>
